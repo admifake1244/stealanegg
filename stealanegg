@@ -1,0 +1,654 @@
+
+
+Skip to content
+Using Gmail with screen readers
+1 of many
+cho vui
+Inbox
+mạnh hùng nguyễn <manhhungvkslc@gmail.com>
+Attachments
+7:33 PM (0 minutes ago)
+to me
+
+Be careful with this message.
+This message has one or more attachments that Gmail can't verify and that might be harmful. Don't download the attachments unless you trust the sender and the message.
+
+Report spamLooks safe
+
+ One attachment
+  •  Scanned by Gmail
+Downloading this attachment is disabled. If you want to download it and you trust this message, click "Looks safe" in the banner above.
+steal_an_egg_game.html
+100%
+This file was shared with you. Avoid entering sensitive info or clicking links you do not recognize.
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Steal an Egg - Trộm Trứng</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            touch-action: none;
+            user-select: none;
+            background: linear-gradient(135deg, #1a2a1d 0%, #0f1711 100%);
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            border-radius: 1rem;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 0 0 4px #3f6212;
+            background-color: #4d7c0f;
+        }
+        .game-btn {
+            background: linear-gradient(180deg, #facc15 0%, #ca8a04 100%);
+            border: 3px solid #fef08a;
+            box-shadow: 0 6px 0 #854d0e, 0 10px 20px rgba(0,0,0,0.4);
+            transition: all 0.1s ease;
+        }
+        .game-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #854d0e, 0 4px 10px rgba(0,0,0,0.4);
+        }
+        .d-pad-btn {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(4px);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            active: scale(0.95);
+        }
+        .d-pad-btn:active {
+            background: rgba(255, 255, 255, 0.35);
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col items-center justify-center p-2 sm:p-4 text-white">
+
+    <!-- Header / Scoreboard -->
+    <div class="w-full max-w-2xl flex items-center justify-between mb-3 px-2">
+        <div class="flex items-center gap-3">
+            <div class="bg-black/40 border-2 border-lime-500/50 rounded-2xl px-4 py-1.5 flex items-center gap-2">
+                <span class="text-2xl">🥚</span>
+                <div>
+                    <p class="text-[10px] uppercase tracking-wider text-lime-300 font-bold leading-none">Điểm</p>
+                    <p id="scoreEl" class="text-xl font-bold leading-tight">0</p>
+                </div>
+            </div>
+            <div class="bg-black/40 border-2 border-amber-500/50 rounded-2xl px-4 py-1.5 flex items-center gap-2">
+                <span class="text-2xl">🏆</span>
+                <div>
+                    <p class="text-[10px] uppercase tracking-wider text-amber-300 font-bold leading-none">Kỷ lục</p>
+                    <p id="highScoreEl" class="text-xl font-bold leading-tight">0</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <div id="livesEl" class="bg-black/40 border-2 border-red-500/50 rounded-2xl px-3 py-2 flex items-center gap-1 text-lg">
+                ❤️❤️❤️
+            </div>
+            <button id="soundBtn" class="bg-black/40 border-2 border-white/20 rounded-xl p-2 hover:bg-white/10 transition" title="Bật/Tắt âm thanh">
+                🔊
+            </button>
+        </div>
+    </div>
+
+    <!-- Game Container -->
+    <div class="relative w-full max-w-2xl aspect-[4/3] flex items-center justify-center">
+        <canvas id="gameCanvas" class="w-full h-full"></canvas>
+
+        <!-- Start / Game Over Overlay -->
+        <div id="overlay" class="absolute inset-0 bg-black/65 backdrop-blur-sm rounded-2xl flex flex-col items-center justify-center text-center p-6 z-10">
+            <div class="text-6xl mb-2 animate-bounce">🦖🥚</div>
+            <h1 id="overlayTitle" class="text-4xl sm:text-5xl font-bold text-yellow-300 drop-shadow-lg mb-2">STEAL AN EGG</h1>
+            <p id="overlayDesc" class="text-lime-100 max-w-md mb-6 text-sm sm:text-base">
+                Lén lấy trứng vàng ở giữa và mang về <span class="text-yellow-300 font-bold">Tổ của bạn (góc xanh)</span>. Đừng để Rồng Mẹ bắt được!
+            </p>
+            <button id="startBtn" class="game-btn text-amber-950 font-bold text-xl px-10 py-3 rounded-full cursor-pointer">
+                CHƠI NGAY
+            </button>
+        </div>
+
+        <!-- Floating Status Message -->
+        <div id="toast" class="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 bg-black/70 text-yellow-300 font-bold px-4 py-1.5 rounded-full text-sm opacity-0 transition-opacity duration-300">
+            Mang trứng về tổ!
+        </div>
+    </div>
+
+    <!-- Mobile Controls (Hidden on large screens with mouse, shown on smaller screens) -->
+    <div class="mt-4 flex flex-col items-center gap-2 sm:hidden">
+        <button id="btnUp" class="d-pad-btn w-14 h-14 rounded-2xl flex items-center justify-center text-2xl font-bold">▲</button>
+        <div class="flex gap-2">
+            <button id="btnLeft" class="d-pad-btn w-14 h-14 rounded-2xl flex items-center justify-center text-2xl font-bold">◀</button>
+            <button id="btnDown" class="d-pad-btn w-14 h-14 rounded-2xl flex items-center justify-center text-2xl font-bold">▼</button>
+            <button id="btnRight" class="d-pad-btn w-14 h-14 rounded-2xl flex items-center justify-center text-2xl font-bold">▶</button>
+        </div>
+    </div>
+
+    <p class="hidden sm:block mt-3 text-lime-200/70 text-xs">
+        Dùng phím <kbd class="bg-white/10 px-2 py-0.5 rounded">WASD</kbd> hoặc <kbd class="bg-white/10 px-2 py-0.5 rounded">Mũi tên</kbd> để di chuyển • Khi cầm trứng bạn sẽ chạy chậm hơn một chút!
+    </p>
+
+    <script>
+        // --- Web Audio API Sound Synthesizer (No external URLs needed) ---
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled || !audioCtx) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                const now = audioCtx.currentTime;
+
+                if (type === 'pickup') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                } else if (type === 'score') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.08);
+                    osc.frequency.setValueAtTime(783.99, now + 0.16);
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                } else if (type === 'hit') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.exponentialRampToValueAtTime(65, now + 0.25);
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+                    osc.start(now);
+                    osc.stop(now + 0.28);
+                } else if (type === 'gameover') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.setValueAtTime(240, now + 0.15);
+                    osc.frequency.setValueAtTime(160, now + 0.3);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                    osc.start(now);
+                    osc.stop(now + 0.5);
+                }
+            } catch (e) {
+                console.warn("Audio error:", e);
+            }
+        }
+
+        // --- Game Setup & Variables ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('scoreEl');
+        const highScoreEl = document.getElementById('highScoreEl');
+        const livesEl = document.getElementById('livesEl');
+        const overlay = document.getElementById('overlay');
+        const overlayTitle = document.getElementById('overlayTitle');
+        const overlayDesc = document.getElementById('overlayDesc');
+        const startBtn = document.getElementById('startBtn');
+        const soundBtn = document.getElementById('soundBtn');
+        const toast = document.getElementById('toast');
+
+        // Logical coordinate system (scales smoothly to any screen size)
+        const WORLD_W = 800;
+        const WORLD_H = 600;
+
+        let gameState = 'MENU'; // MENU, PLAYING, GAMEOVER
+        let score = 0;
+        let highScore = parseInt(localStorage.getItem('stealEggHighScore') || '0', 10);
+        let lives = 3;
+        let particles = [];
+        let bushes = [];
+
+        highScoreEl.textContent = highScore;
+
+        // Safe zone (Player's Nest)
+        const safeZone = { x: 90, y: 510, radius: 68 };
+
+        // Player Object
+        const player = {
+            x: safeZone.x,
+            y: safeZone.y,
+            radius: 20,
+            baseSpeed: 290,
+            carryingEgg: false,
+            invulnTimer: 0
+        };
+
+        // Egg Object
+        const egg = {
+            x: WORLD_W / 2,
+            y: WORLD_H / 2,
+            radius: 16
+        };
+
+        // Dragon Guardian Object
+        const dragon = {
+            x: WORLD_W / 2,
+            y: 120,
+            radius: 28,
+            baseSpeed: 135,
+            patrolAngle: 0,
+            chasing: false
+        };
+
+        // Input state
+        const keys = {};
+
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function generateDecorations() {
+            bushes = [
+                { x: 140, y: 120, r: 30 },
+                { x: 670, y: 110, r: 36 },
+                { x: 680, y: 490, r: 32 },
+                { x: 300, y: 520, r: 24 },
+                { x: 520, y: 80, r: 26 },
+                { x: 110, y: 310, r: 22 }
+            ];
+        }
+
+        function showToast(msg) {
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            clearTimeout(toast.timer);
+            toast.timer = setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 1800);
+        }
+
+        function spawnParticles(x, y, color, count = 12) {
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+                const speed = 60 + Math.random() * 140;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    life: 0.4 + Math.random() * 0.3,
+                    maxLife: 0.7,
+                    color,
+                    r: 4 + Math.random() * 5
+                });
+            }
+        }
+
+        function spawnEgg() {
+            // Keep egg away from safe zone and edges
+            const minX = 240, maxX = WORLD_W - 100;
+            const minY = 90, maxY = WORLD_H - 120;
+            egg.x = minX + Math.random() * (maxX - minX);
+            egg.y = minY + Math.random() * (maxY - minY);
+        }
+
+        function resetGame() {
+            score = 0;
+            lives = 3;
+            updateHUD();
+            player.x = safeZone.x;
+            player.y = safeZone.y;
+            player.carryingEgg = false;
+            player.invulnTimer = 0;
+
+            dragon.x = WORLD_W / 2 + 120;
+            dragon.y = 120;
+            dragon.chasing = false;
+
+            particles = [];
+            spawnEgg();
+            generateDecorations();
+            gameState = 'PLAYING';
+            overlay.classList.add('hidden');
+            showToast("Lấy quả trứng vàng nào! 🥚");
+        }
+
+        function updateHUD() {
+            scoreEl.textContent = score;
+            if (score > highScore) {
+                highScore = score;
+                highScoreEl.textContent = highScore;
+                localStorage.setItem('stealEggHighScore', highScore.toString());
+            }
+            livesEl.textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
+        }
+
+        // --- Game Loop Logic ---
+        let lastTime = 0;
+
+        function update(dt) {
+            if (gameState !== 'PLAYING') return;
+
+            // Player movement vector
+            let dx = 0, dy = 0;
+            if (keys['ArrowUp'] || keys['KeyW']) dy -= 1;
+            if (keys['ArrowDown'] || keys['KeyS']) dy += 1;
+            if (keys['ArrowLeft'] || keys['KeyA']) dx -= 1;
+            if (keys['ArrowRight'] || keys['KeyD']) dx += 1;
+
+            if (dx !== 0 || dy !== 0) {
+                const len = Math.hypot(dx, dy);
+                dx /= len;
+                dy /= len;
+            }
+
+            // Carrying egg slightly slows the player down for tension
+            const currentPlayerSpeed = player.carryingEgg ? player.baseSpeed * 0.85 : player.baseSpeed;
+            player.x += dx * currentPlayerSpeed * dt;
+            player.y += dy * currentPlayerSpeed * dt;
+
+            // Keep player in bounds
+            player.x = Math.max(player.radius + 10, Math.min(WORLD_W - player.radius - 10, player.x));
+            player.y = Math.max(player.radius + 10, Math.min(WORLD_H - player.radius - 10, player.y));
+
+            if (player.invulnTimer > 0) player.invulnTimer -= dt;
+
+            // Check picking up the egg
+            if (!player.carryingEgg) {
+                const distToEgg = Math.hypot(player.x - egg.x, player.y - egg.y);
+                if (distToEgg < player.radius + egg.radius + 8) {
+                    player.carryingEgg = true;
+                    playSound('pickup');
+                    spawnParticles(egg.x, egg.y, '#fde047', 14);
+                    showToast("Chạy về TỔ XANH! Rồng đang đuổi theo! 🔥");
+                }
+            } else {
+                // Check scoring at safe zone
+                const distToSafe = Math.hypot(player.x - safeZone.x, player.y - safeZone.y);
+                if (distToSafe < safeZone.radius - 10) {
+                    player.carryingEgg = false;
+                    score += 1;
+                    updateHUD();
+                    playSound('score');
+                    spawnParticles(safeZone.x, safeZone.y, '#4ade80', 20);
+                    spawnEgg();
+                    showToast(`Tuyệt vời! +1 Trứng (Tổng: ${score})`);
+                }
+            }
+
+            // Dragon AI
+            const distPlayerToSafe = Math.hypot(player.x - safeZone.x, player.y - safeZone.y);
+            const playerInSafeZone = distPlayerToSafe < safeZone.radius;
+            const dragonSpeed = dragon.baseSpeed + Math.min(score * 14, 150);
+
+            if (player.carryingEgg && !playerInSafeZone) {
+                // Aggressively chase player when they hold the egg
+                dragon.chasing = true;
+                const ddx = player.x - dragon.x;
+                const ddy = player.y - dragon.y;
+                const dLen = Math.hypot(ddx, ddy) || 1;
+                dragon.x += (ddx / dLen) * (dragonSpeed * 1.15) * dt;
+                dragon.y += (ddy / dLen) * (dragonSpeed * 1.15) * dt;
+            } else if (!playerInSafeZone && Math.hypot(player.x - dragon.x, player.y - dragon.y) < 190) {
+                // Chase if player gets too close
+                dragon.chasing = true;
+                const ddx = player.x - dragon.x;
+                const ddy = player.y - dragon.y;
+                const dLen = Math.hypot(ddx, ddy) || 1;
+                dragon.x += (ddx / dLen) * dragonSpeed * dt;
+                dragon.y += (ddy / dLen) * dragonSpeed * dt;
+            } else {
+                // Patrol near the egg
+                dragon.chasing = false;
+                dragon.patrolAngle += dt * 1.4;
+                const targetX = egg.x + Math.cos(dragon.patrolAngle) * 110;
+                const targetY = egg.y + Math.sin(dragon.patrolAngle) * 90;
+                const ddx = targetX - dragon.x;
+                const ddy = targetY - dragon.y;
+                const dLen = Math.hypot(ddx, ddy) || 1;
+                dragon.x += (ddx / dLen) * (dragonSpeed * 0.85) * dt;
+                dragon.y += (ddy / dLen) * (dragonSpeed * 0.85) * dt;
+            }
+
+            // Keep dragon out of safe zone
+            if (Math.hypot(dragon.x - safeZone.x, dragon.y - safeZone.y) < safeZone.radius + dragon.radius) {
+                const pushAngle = Math.atan2(dragon.y - safeZone.y, dragon.x - safeZone.x);
+                dragon.x = safeZone.x + Math.cos(pushAngle) * (safeZone.radius + dragon.radius);
+                dragon.y = safeZone.y + Math.sin(pushAngle) * (safeZone.radius + dragon.radius);
+            }
+
+            // Check collision with dragon
+            if (player.invulnTimer <= 0 && !playerInSafeZone) {
+                const hitDist = Math.hypot(player.x - dragon.x, player.y - dragon.y);
+                if (hitDist < player.radius + dragon.radius - 8) {
+                    lives -= 1;
+                    updateHUD();
+                    playSound('hit');
+                    spawnParticles(player.x, player.y, '#ef4444', 18);
+                    player.carryingEgg = false;
+                    player.x = safeZone.x;
+                    player.y = safeZone.y;
+                    player.invulnTimer = 2.0;
+
+                    if (lives <= 0) {
+                        gameState = 'GAMEOVER';
+                        playSound('gameover');
+                        overlayTitle.textContent = "GAME OVER!";
+                        overlayDesc.innerHTML = `Bạn đã trộm được <span class="text-yellow-300 font-bold text-xl">${score}</span> quả trứng rồng!`;
+                        startBtn.textContent = "CHƠI LẠI";
+                        overlay.classList.remove('hidden');
+                    } else {
+                        showToast("Bị bắt rồi! Trứng đã rơi về chỗ cũ!");
+                    }
+                }
+            }
+
+            // Update particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+        }
+
+        // --- Rendering ---
+        function draw() {
+            ctx.save();
+            const scaleX = canvas.width / WORLD_W;
+            const scaleY = canvas.height / WORLD_H;
+            ctx.scale(scaleX, scaleY);
+
+            // Grass background pattern
+            ctx.fillStyle = '#4d7c0f';
+            ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+            ctx.fillStyle = '#5b8f12';
+            for (let i = 0; i < 12; i++) {
+                for (let j = 0; j < 9; j++) {
+                    if ((i + j) % 2 === 0) {
+                        ctx.fillRect(i * 70, j * 70, 70, 70);
+                    }
+                }
+            }
+
+            // Draw Safe Zone (Player's Nest)
+            ctx.beginPath();
+            ctx.arc(safeZone.x, safeZone.y, safeZone.radius, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(34, 197, 94, 0.35)';
+            ctx.fill();
+            ctx.lineWidth = 4;
+            ctx.setLineDash([10, 6]);
+            ctx.strokeStyle = '#86efac';
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.font = 'bold 14px Fredoka, sans-serif';
+            ctx.fillStyle = '#dcfce7';
+            ctx.textAlign = 'center';
+            ctx.fillText('TỔ AN TOÀN', safeZone.x, safeZone.y + safeZone.radius - 14);
+
+            // Draw decorative bushes
+            bushes.forEach(b => {
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                ctx.fillStyle = '#365314';
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(b.x - b.r * 0.2, b.y - b.r * 0.2, b.r * 0.65, 0, Math.PI * 2);
+                ctx.fillStyle = '#3f6212';
+                ctx.fill();
+            });
+
+            // Draw Egg on ground if not carried
+            if (!player.carryingEgg) {
+                // Shadow
+                ctx.beginPath();
+                ctx.ellipse(egg.x, egg.y + 14, 14, 6, 0, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                ctx.fill();
+
+                ctx.font = '34px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('🥚', egg.x, egg.y);
+
+                // Glow ring
+                ctx.beginPath();
+                ctx.arc(egg.x, egg.y, 24 + Math.sin(Date.now() / 200) * 4, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(253, 224, 71, 0.6)';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+            }
+
+            // Draw Player
+            if (player.invulnTimer <= 0 || Math.floor(Date.now() / 100) % 2 === 0) {
+                // Shadow
+                ctx.beginPath();
+                ctx.ellipse(player.x, player.y + 18, 16, 7, 0, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0,0,0,0.35)';
+                ctx.fill();
+
+                ctx.font = '36px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('🏃', player.x, player.y);
+
+                // Draw egg above head if carrying
+                if (player.carryingEgg) {
+                    ctx.font = '24px Arial';
+                    ctx.fillText('🥚', player.x, player.y - 26);
+                }
+            }
+
+            // Draw Dragon Guardian
+            // Shadow
+            ctx.beginPath();
+            ctx.ellipse(dragon.x, dragon.y + 22, 24, 10, 0, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0,0,0,0.4)';
+            ctx.fill();
+
+            if (dragon.chasing) {
+                ctx.beginPath();
+                ctx.arc(dragon.x, dragon.y, dragon.radius + 10, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(239, 68, 68, 0.25)';
+                ctx.fill();
+            }
+
+            ctx.font = '50px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('🦖', dragon.x, dragon.y);
+
+            if (dragon.chasing) {
+                ctx.font = '20px Arial';
+                ctx.fillText('💢', dragon.x + 22, dragon.y - 24);
+            }
+
+            // Draw Particles
+            particles.forEach(p => {
+                ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            ctx.restore();
+        }
+
+        function gameLoop(timestamp) {
+            const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
+            lastTime = timestamp;
+
+            update(dt);
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- Event Listeners ---
+        window.addEventListener('keydown', (e) => {
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+                e.preventDefault();
+            }
+            keys[e.code] = true;
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+
+        // Mobile D-Pad binding
+        function bindButton(id, keyCode) {
+            const btn = document.getElementById(id);
+            const press = (e) => { e.preventDefault(); keys[keyCode] = true; };
+            const release = (e) => { e.preventDefault(); keys[keyCode] = false; };
+            btn.addEventListener('touchstart', press);
+            btn.addEventListener('touchend', release);
+            btn.addEventListener('mousedown', press);
+            btn.addEventListener('mouseup', release);
+            btn.addEventListener('mouseleave', release);
+        }
+        bindButton('btnUp', 'ArrowUp');
+        bindButton('btnDown', 'ArrowDown');
+        bindButton('btnLeft', 'ArrowLeft');
+        bindButton('btnRight', 'ArrowRight');
+
+        startBtn.addEventListener('click', () => {
+            initAudio();
+            resetGame();
+        });
+
+        soundBtn.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+        });
+
+        // Start up
+        window.onload = function () {
+            resizeCanvas();
+            generateDecorations();
+            spawnEgg();
+            lastTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
+Displaying steal_an_egg_game.html.
